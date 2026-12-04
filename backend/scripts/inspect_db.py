@@ -59,7 +59,7 @@ def inspect_chromadb():
             for d in docs:
                 doc_id = getattr(d, 'doc_id', str(d))
                 filename = getattr(d, 'filename', 'unknown')
-                total_chunks = getattr(d, 'total_chunks', 0)
+                total_chunks = getattr(d, 'chunk_count', 0)
                 print(f"  {doc_id:<34} | {filename[:22]:<24} | {total_chunks}")
         else:
             print("  No documents uploaded yet. Upload via the web workspace.")

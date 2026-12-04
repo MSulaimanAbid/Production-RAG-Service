@@ -9,16 +9,22 @@ import { Badge } from './ui/Badge.js';
  * @param {Object} props
  * @param {Object} props.citation - Citation metadata object.
  * @param {(chunkId: string) => void} [props.onSelectChunk] - Callback when user clicks the citation card.
+ * @param {(chunkId: string) => void} [props.onViewChunk] - Callback to open the full chunk viewer modal.
  * @param {boolean} [props.isSelected] - Whether this citation is currently highlighted.
  */
-export function CitationCard({ citation, onSelectChunk, isSelected = false }) {
+export function CitationCard({ citation, onSelectChunk, onViewChunk, isSelected = false }) {
   const locText = citation.page !== null && citation.page !== undefined
     ? `Page ${citation.page}`
     : (citation.section || 'General');
 
+  const handleOpenChunk = () => {
+    if (onSelectChunk) onSelectChunk(citation.chunk_id);
+    if (onViewChunk) onViewChunk(citation.chunk_id);
+  };
+
   return html`
     <div
-      onClick=${() => onSelectChunk && onSelectChunk(citation.chunk_id)}
+      onClick=${handleOpenChunk}
       className="bg-white rounded-lg p-3 border transition-subtle cursor-pointer select-none text-left ${
         isSelected
           ? 'border-blue-500 ring-2 ring-blue-500/15 bg-blue-50/20'
@@ -48,9 +54,16 @@ export function CitationCard({ citation, onSelectChunk, isSelected = false }) {
         <span className="font-mono truncate" title=${citation.chunk_id}>
           ID: ${citation.chunk_id.slice(0, 14)}...
         </span>
-        <span className="text-blue-600 font-medium hover:underline">
-          View Chunk &rarr;
-        </span>
+        <button
+          type="button"
+          onClick=${(e) => {
+            e.stopPropagation();
+            handleOpenChunk();
+          }}
+          className="text-blue-600 font-medium hover:underline cursor-pointer"
+        >
+          View Chunk →
+        </button>
       </div>
     </div>
   `;

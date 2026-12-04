@@ -5,6 +5,7 @@ import { CitationCard } from '../components/CitationCard.js';
 import { RetrievedContextPanel } from '../components/RetrievedContextPanel.js';
 import { MarkdownRenderer } from '../components/MarkdownRenderer.js';
 import { AnswerSkeleton } from '../components/ui/Skeleton.js';
+import { Modal } from '../components/ui/Modal.js';
 import { api } from '../services/api.js';
 
 /**
@@ -35,6 +36,7 @@ export function AskAIPage({
   const [isAsking, setIsAsking] = useState(false);
   const [answerData, setAnswerData] = useState(null);
   const [selectedChunkId, setSelectedChunkId] = useState(null);
+  const [inspectedChunk, setInspectedChunk] = useState(null);
 
   const textareaRef = useRef(null);
 
@@ -126,6 +128,33 @@ export function AskAIPage({
 
     if (matched) {
       setSelectedChunkId(matched.chunk_id);
+      setInspectedChunk(matched);
+    }
+  };
+
+  /**
+   * Open the full Chunk Viewer modal for a given chunk ID.
+   *
+   * @param {string} chunkId - Target chunk identifier.
+   */
+  const openChunkViewer = (chunkId) => {
+    setSelectedChunkId(chunkId);
+    const matched = answerData?.retrieved_chunks?.find((c) => c.chunk_id === chunkId);
+    if (matched) {
+      setInspectedChunk(matched);
+      return;
+    }
+    const citationMatch = answerData?.citations?.find((c) => c.chunk_id === chunkId);
+    if (citationMatch) {
+      setInspectedChunk({
+        chunk_id: citationMatch.chunk_id,
+        filename: citationMatch.filename,
+        page: citationMatch.page,
+        section: citationMatch.section,
+        text: citationMatch.excerpt,
+        similarity_score: null,
+        chunk_index: null,
+      });
     }
   };
 
@@ -364,6 +393,7 @@ export function AskAIPage({
                         citation=${c}
                         isSelected=${selectedChunkId === c.chunk_id}
                         onSelectChunk=${(id) => setSelectedChunkId(id)}
+                        onViewChunk=${openChunkViewer}
                       />
                     `)}
                   </div>
@@ -422,7 +452,7 @@ export function AskAIPage({
                           ${p.query}
                         </span>
                         <span className="text-[10px] text-slate-400 font-mono shrink-0 ml-2">
-                          ${p.title} &rarr;
+                          ${p.title} →
                         </span>
                       </div>
                     </button>
@@ -439,9 +469,59 @@ export function AskAIPage({
             chunks=${answerData?.retrieved_chunks || []}
             selectedChunkId=${selectedChunkId}
             onSelectChunk=${(id) => setSelectedChunkId(id)}
+            onViewChunk=${openChunkViewer}
           />
         </div>
       </div>
+
+      <!-- Full Chunk Viewer Modal -->
+      <${Modal}
+        isOpen=${Boolean(inspectedChunk)}
+        onClose=${() => setInspectedChunk(null)}
+        title=${inspectedChunk ? `Source Chunk — ${inspectedChunk.filename}` : 'Source Chunk'}
+        maxWidth="max-w-2xl"
+      >
+        ${inspectedChunk && html`
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div className="flex items-center gap-2">
+                <${Badge} variant="primary" size="xs">
+                  ${inspectedChunk.page !== null && inspectedChunk.page !== undefined
+                    ? `Page ${inspectedChunk.page}`
+                    : (inspectedChunk.section || 'General')}
+                <//>
+                ${inspectedChunk.similarity_score !== null && inspectedChunk.similarity_score !== undefined && html`
+                  <${Badge} variant="score" size="xs">
+                    Similarity: ${(inspectedChunk.similarity_score * 100).toFixed(1)}% (${inspectedChunk.similarity_score.toFixed(3)})
+                  <//>
+                `}
+              </div>
+              ${inspectedChunk.chunk_index !== null && inspectedChunk.chunk_index !== undefined && html`
+                <span className="text-xs font-mono text-slate-500">
+                  Chunk Index: ${inspectedChunk.chunk_index}
+                </span>
+              `}
+            </div>
+
+            <div className="bg-slate-50 rounded-lg p-4 border border-slate-200 font-mono text-xs text-slate-800 leading-relaxed max-h-[55vh] overflow-y-auto whitespace-pre-wrap select-text">
+              ${inspectedChunk.text}
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-400 font-mono">
+              <span className="truncate mr-4" title=${inspectedChunk.chunk_id}>
+                Chunk ID: ${inspectedChunk.chunk_id}
+              </span>
+              <${Button}
+                variant="primary"
+                size="sm"
+                onClick=${() => setInspectedChunk(null)}
+              >
+                Close
+              <//>
+            </div>
+          </div>
+        `}
+      <//>
     </div>
   `;
 }

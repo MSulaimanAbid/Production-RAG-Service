@@ -10,11 +10,13 @@ import { Badge } from './ui/Badge.js';
  * @param {Array<Object>} props.chunks - List of retrieved chunk models.
  * @param {string|null} [props.selectedChunkId] - ID of the highlighted chunk selected from citations.
  * @param {(chunkId: string) => void} [props.onSelectChunk] - Callback on chunk selection.
+ * @param {(chunkId: string) => void} [props.onViewChunk] - Callback to open the full chunk viewer modal.
  */
 export function RetrievedContextPanel({
   chunks = [],
   selectedChunkId = null,
   onSelectChunk = null,
+  onViewChunk = null,
 }) {
   const { useState, useEffect, useRef } = React;
   const [filterText, setFilterText] = useState('');
@@ -162,7 +164,21 @@ export function RetrievedContextPanel({
               <!-- Technical metadata -->
               <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-400 font-mono">
                 <span title=${chunk.chunk_id}>ID: ${chunk.chunk_id.slice(0, 16)}...</span>
-                <span>chunk index: ${chunk.chunk_index}</span>
+                <div className="flex items-center gap-2.5">
+                  <span>chunk index: ${chunk.chunk_index}</span>
+                  ${onViewChunk && html`
+                    <button
+                      type="button"
+                      onClick=${(e) => {
+                        e.stopPropagation();
+                        onViewChunk(chunk.chunk_id);
+                      }}
+                      className="text-blue-600 hover:underline font-sans font-medium cursor-pointer"
+                    >
+                      Expand
+                    </button>
+                  `}
+                </div>
               </div>
             </div>
           `;
