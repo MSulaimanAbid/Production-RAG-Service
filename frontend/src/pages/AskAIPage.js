@@ -503,6 +503,13 @@ export function AskAIPage({
               `}
             </div>
 
+            <div className="bg-blue-50/70 border border-blue-200 rounded-lg px-3.5 py-2.5 text-xs text-blue-900">
+              <span className="font-semibold">Citation: </span>
+              <span className="font-mono">
+                [Source: ${inspectedChunk.filename}, ${inspectedChunk.page !== null && inspectedChunk.page !== undefined ? `page ${inspectedChunk.page}` : `section ${inspectedChunk.section || 'General'}`}]
+              </span>
+            </div>
+
             <div className="bg-slate-50 rounded-lg p-4 border border-slate-200 font-mono text-xs text-slate-800 leading-relaxed max-h-[55vh] overflow-y-auto whitespace-pre-wrap select-text">
               ${inspectedChunk.text}
             </div>
