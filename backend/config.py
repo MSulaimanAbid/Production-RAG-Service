@@ -100,6 +100,20 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=60, description="Chunks to embed per API call")
     embedding_max_retries: int = Field(default=5, description="Max retries on embedding API errors")
 
+    # ── Web Search (Agentic Tool Calling) ────────────────────────────────────
+    tavily_api_key: str = Field(
+        default="",
+        description="Optional Tavily API key for web search (uses DuckDuckGo fallback if unset)",
+    )
+    web_search_max_results: int = Field(
+        default=5,
+        description="Maximum number of web results returned per search tool call",
+    )
+    web_search_timeout_seconds: int = Field(
+        default=12,
+        description="HTTP timeout in seconds for web search requests",
+    )
+
     # ── File upload ───────────────────────────────────────────────────────────
     max_file_size_mb: int = Field(default=50, description="Maximum allowed file size in MB")
     allowed_file_types: list[str] = Field(

@@ -75,6 +75,14 @@ class Citation(BaseModel):
     excerpt: str = Field(..., description="Short excerpt from the cited chunk (first 200 chars)")
 
 
+class WebSource(BaseModel):
+    """A validated web search source (kept strictly separate from document citations)."""
+
+    title: str = Field(..., description="Web page title")
+    url: str = Field(..., description="Source URL returned by the web search tool")
+    snippet: str = Field(..., description="Sanitized snippet from the web search result")
+
+
 # ── Document endpoints ─────────────────────────────────────────────────────────
 
 class DocumentResponse(BaseModel):
@@ -169,7 +177,11 @@ class AskResponse(BaseModel):
     answer: str = Field(..., description="Generated answer grounded in retrieved context")
     citations: list[Citation] = Field(
         default_factory=list,
-        description="Validated citations — each points to an actually-retrieved chunk",
+        description="Validated document citations — each points to an actually-retrieved chunk",
+    )
+    web_sources: list[WebSource] = Field(
+        default_factory=list,
+        description="Web sources used when the agent invoked web search (kept separate from document citations)",
     )
     retrieved_chunks: list[RetrievedChunk] = Field(
         default_factory=list,
@@ -178,7 +190,19 @@ class AskResponse(BaseModel):
     chunk_count: int = Field(..., description="Total number of chunks retrieved")
     answerable: bool = Field(
         ...,
-        description="True if the system found relevant context; False if it refused to answer",
+        description="True if the system answered from documents or web; False if neither could answer",
+    )
+    used_web_search: bool = Field(
+        default=False,
+        description="True if the LLM agent chose to call the web_search tool",
+    )
+    source_type: str = Field(
+        default="documents",
+        description="Answer origin: 'documents', 'web', or 'none'",
+    )
+    web_search_latency_ms: int = Field(
+        default=0,
+        description="Extra latency in milliseconds added by web search tool calls",
     )
     latency_ms: int = Field(..., description="Total end-to-end latency in milliseconds")
 

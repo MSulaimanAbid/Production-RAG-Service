@@ -74,19 +74,31 @@ def test_extract_and_validate_citations_rejects_hallucination(sample_chunks):
 
 @pytest.mark.asyncio
 async def test_generate_answer_refusal_when_no_chunks():
-    res = await generate_answer("What is the CEO salary?", chunks=[])
-    assert res["answerable"] is False
-    assert res["citations"] == []
-    assert REFUSAL_MESSAGE in res["answer"]
+    mock_refusal = {
+        "text": REFUSAL_MESSAGE,
+        "used_web_search": False,
+        "web_results": [],
+        "web_search_latency_ms": 0,
+    }
+    with patch("backend.generation._generate_with_tools_sync", return_value=mock_refusal):
+        res = await generate_answer("What is the private Wi-Fi password?", chunks=[])
+        assert res["answerable"] is False
+        assert res["citations"] == []
+        assert REFUSAL_MESSAGE in res["answer"]
 
 
 @pytest.mark.asyncio
 async def test_generate_answer_grounded_mock(sample_chunks):
-    mock_llm_text = (
-        "Eligible employees receive an equipment stipend of up to $1,200 USD. "
-        "[Source: acme_remote_policy.docx, Section 3: Equipment]"
-    )
-    with patch("backend.generation._call_gemini_sync", return_value=mock_llm_text):
+    mock_agent_out = {
+        "text": (
+            "Eligible employees receive an equipment stipend of up to $1,200 USD. "
+            "[Source: acme_remote_policy.docx, Section 3: Equipment]"
+        ),
+        "used_web_search": False,
+        "web_results": [],
+        "web_search_latency_ms": 0,
+    }
+    with patch("backend.generation._generate_with_tools_sync", return_value=mock_agent_out):
         res = await generate_answer("What is the equipment stipend?", chunks=sample_chunks)
         assert res["answerable"] is True
         assert len(res["citations"]) == 1

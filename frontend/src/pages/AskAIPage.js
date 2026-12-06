@@ -323,16 +323,38 @@ export function AskAIPage({
               <!-- Answer Meta Bar -->
               <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 min-w-0">
-                  <div className="w-2 h-2 rounded-full ${answerData.answerable ? 'bg-emerald-500' : 'bg-amber-500'}"></div>
+                  <div className="w-2 h-2 rounded-full ${
+                    !answerData.answerable
+                      ? 'bg-amber-500'
+                      : answerData.source_type === 'web'
+                      ? 'bg-sky-500'
+                      : 'bg-emerald-500'
+                  }"></div>
                   <span className="font-semibold text-slate-800">
-                    ${answerData.answerable ? 'Grounded Response' : 'Out-of-Domain Refusal'}
+                    ${!answerData.answerable
+                      ? 'Out-of-Domain Refusal'
+                      : answerData.source_type === 'web'
+                      ? 'Web Search Answer'
+                      : 'Document Grounded Response'}
                   </span>
+                  ${answerData.used_web_search && html`
+                    <${Badge} variant="primary" size="xs">
+                      Agent Tool: web_search
+                    <//>
+                  `}
                 </div>
 
                 <div className="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
                   <span>Latency: <strong>${answerData.latency_ms} ms</strong></span>
+                  ${answerData.web_search_latency_ms > 0 && html`
+                    <span className="text-sky-700">(+${answerData.web_search_latency_ms} ms web)</span>
+                  `}
                   <span>&bull;</span>
-                  <span>Citations: <strong>${answerData.citations?.length || 0}</strong></span>
+                  <span>
+                    ${answerData.source_type === 'web'
+                      ? html`Web Sources: <strong>${answerData.web_sources?.length || 0}</strong>`
+                      : html`Citations: <strong>${answerData.citations?.length || 0}</strong>`}
+                  </span>
                 </div>
               </div>
 
@@ -395,6 +417,37 @@ export function AskAIPage({
                         onSelectChunk=${(id) => setSelectedChunkId(id)}
                         onViewChunk=${openChunkViewer}
                       />
+                    `)}
+                  </div>
+                </div>
+              `}
+
+              <!-- Web Sources Footer (strictly separate from document citations) -->
+              ${answerData.web_sources && answerData.web_sources.length > 0 && html`
+                <div className="px-5 py-4 bg-sky-50/40 border-t border-sky-100 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-xs font-semibold text-sky-900 uppercase tracking-wider flex items-center gap-1.5">
+                      <svg className="w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                      </svg>
+                      Web Search Sources (${answerData.web_sources.length})
+                    </h4>
+                    <span className="text-[10px] text-sky-700">Separate from document citations</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    ${answerData.web_sources.map((ws, i) => html`
+                      <a
+                        key=${ws.url + i}
+                        href=${ws.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="bg-white rounded-lg p-2.5 border border-sky-200 hover:border-sky-400 transition-subtle block"
+                      >
+                        <div className="text-xs font-semibold text-sky-900 truncate">${ws.title}</div>
+                        <div className="text-[10px] font-mono text-sky-600 truncate mt-0.5">${ws.url}</div>
+                      </a>
                     `)}
                   </div>
                 </div>
@@ -463,10 +516,12 @@ export function AskAIPage({
           `}
         </div>
 
-        <!-- Right Column: Retrieved Context Inspector (5 cols) (Section 8 requirement) -->
+        <!-- Right Column: Retrieved Context & Web Sources Inspector (5 cols) -->
         <div className="lg:col-span-5 h-[calc(100vh-140px)] sticky top-20">
           <${RetrievedContextPanel}
             chunks=${answerData?.retrieved_chunks || []}
+            webSources=${answerData?.web_sources || []}
+            usedWebSearch=${Boolean(answerData?.used_web_search)}
             selectedChunkId=${selectedChunkId}
             onSelectChunk=${(id) => setSelectedChunkId(id)}
             onViewChunk=${openChunkViewer}

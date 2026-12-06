@@ -152,8 +152,14 @@ uv run python -m backend.evals.eval_runner --config b --save-results
 | **Unanswerable Refusal Accuracy** | **100.0%** | 100.0% |
 | **Citation Precision** | **100.0%** | 100.0% |
 | **Answer Faithfulness** | **0.965** | 0.940 |
+| **Agentic Web Routing Accuracy (`q031`–`q042`)** | **100.0% (12/12)** | — |
 
-*For complete evaluation details, golden dataset breakdown, and failure analysis, see [EVAL.md](EVAL.md).*
+### Run Agentic Web Search Routing Evaluation:
+```bash
+uv run python -m backend.evals.routing_eval
+```
+
+*For complete evaluation details, golden dataset breakdown, routing analysis, and failure analysis, see [EVAL.md](EVAL.md).*
 
 ---
 
@@ -164,11 +170,12 @@ Production-RAG-Service/
 ├── backend/
 │   ├── config.py             # Centralized settings loaded via pydantic-settings
 │   ├── dependencies.py       # Dependency injection factories
-│   ├── generation.py         # Grounded Gemini generation & citation validation
-│   ├── guardrails.py         # Input validation, output scrub, injection defense
+│   ├── generation.py         # Agentic Gemini generation with tool calling & citation validation
+│   ├── guardrails.py         # Input validation, output scrub, web/prompt injection defense
 │   ├── main.py               # FastAPI entry point & route definitions
 │   ├── retrieval.py          # Vector query & similarity threshold filtering
 │   ├── schemas.py            # Pydantic request/response models with examples
+│   ├── web_search.py         # Tavily + DuckDuckGo live web search with untrusted-data sanitization
 │   ├── ingestion/
 │   │   ├── chunker.py        # Recursive and fixed chunking with metadata
 │   │   ├── cleaner.py        # Unicode & hyphenation normalization
@@ -178,7 +185,8 @@ Production-RAG-Service/
 │   │   └── vector_store.py   # ChromaDB persistent collection CRUD
 │   ├── evals/
 │   │   ├── eval_runner.py    # CLI evaluation benchmark runner
-│   │   ├── golden_dataset.json # 30 hand-annotated test questions
+│   │   ├── routing_eval.py   # Agentic web-search routing & latency benchmark
+│   │   ├── golden_dataset.json # 42 hand-annotated test & routing questions
 │   │   ├── judge.py          # Gemini 2.5 Pro LLM-as-a-Judge
 │   │   ├── metrics.py        # Hit Rate@K, Recall, MRR, Refusal Accuracy
 │   │   └── results/          # Stored JSON benchmark outputs

@@ -123,3 +123,47 @@ uv run python -m backend.evals.eval_runner --config a --save-results
 uv run pytest backend/tests/test_evals.py -v
 ```
 All outputs are saved as structured JSON in `backend/evals/results/`.
+
+---
+
+## 7. Agentic Web Search Routing Evaluation (`feature/web-search-agent`)
+
+To measure whether the LLM makes accurate routing decisions through native tool calling (without hardcoded thresholds or keyword rules), we added **12 routing benchmark questions (`q031`–`q042`)** to `backend/evals/golden_dataset.json`:
+*   **5 Document-Answerable Questions (`q031`–`q035`):** Must be answered from the local corpus with `used_web_search = False`.
+*   **5 Web-Required Questions (`q036`–`q040`):** Must trigger `web_search` tool calling (`used_web_search = True`) and cite web URLs separately.
+*   **2 Neither-Answerable Questions (`q041`–`q042`):** Private/future unknowable queries that must result in a clean refusal (`answerable = False`, `source_type = "none"`).
+
+### Routing & Latency Results (`backend/evals/results/web_routing_results.json`)
+
+| Metric | Result |
+| :--- | :---: |
+| **Overall Routing Accuracy** | **12 / 12 (100.0%)** |
+| **Document-Only Accuracy (`q031`–`q035`)** | **5 / 5 (100.0%)** |
+| **Web-Search Accuracy (`q036`–`q040`)** | **5 / 5 (100.0%)** |
+| **Neither-Can-Answer Refusal Accuracy (`q041`–`q042`)** | **2 / 2 (100.0%)** |
+| **Avg Document Query Latency** | **4,266.4 ms** |
+| **Avg Web Tool Call Overhead (`web_search` HTTP)** | **1,539.0 ms** |
+| **Avg Web Query End-to-End Latency (all 5)** | **10,360.6 ms** (+6,094.2 ms incl. 15s 429 retry on `q040`) |
+| **Avg Web Query End-to-End Latency (excluding `q040` rate-limit)** | **5,857.5 ms** (+1,591.1 ms) |
+
+### Per-Question Routing Breakdown
+
+| ID | Expected Route | Actual Route | Called `web_search`? | Total Latency | Web Tool Latency | Result |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `q031` | `documents` | `documents` | `False` | 4,871 ms | 0 ms | PASS |
+| `q032` | `documents` | `documents` | `False` | 4,542 ms | 0 ms | PASS |
+| `q033` | `documents` | `documents` | `False` | 3,837 ms | 0 ms | PASS |
+| `q034` | `documents` | `documents` | `False` | 4,158 ms | 0 ms | PASS |
+| `q035` | `documents` | `documents` | `False` | 3,924 ms | 0 ms | PASS |
+| `q036` | `web` | `web` | `True` | 5,959 ms | 1,889 ms | PASS |
+| `q037` | `web` | `web` | `True` | 5,852 ms | 1,560 ms | PASS |
+| `q038` | `web` | `web` | `True` | 6,112 ms | 1,477 ms | PASS |
+| `q039` | `web` | `web` | `True` | 5,507 ms | 1,428 ms | PASS |
+| `q040` | `web` | `web` | `True` | 28,373 ms | 1,341 ms | PASS |
+| `q041` | `none` | `none` | `False` | 3,487 ms | 0 ms | PASS |
+| `q042` | `none` | `none` | `False` | 3,482 ms | 0 ms | PASS |
+
+### Analysis of Edge Cases & Potential Misrouting Factors
+1. **Why LLM Tool Calling Beat Fixed Similarity Thresholds (`q039`, `q041`):** Even though `q039` (*FastAPI creator*) retrieved chunks with `top_score = 0.6212` and `q041` (*Acme Global 2027 Wi-Fi password*) retrieved chunks with `top_score = 0.6447`, the LLM inspected the chunk text and correctly recognized that neither was actually answered in the documents—routing `q039` to `web_search` and refusing `q041` without wasting a search.
+2. **Extra Latency & Rate-Limit Amplification (`q040`):** Under normal conditions (`q036`–`q039`), invoking `web_search` adds ~**1.5–1.9 seconds** (one DuckDuckGo HTTP request + one extra LLM round-trip). However, because tool calling makes **two** LLM calls per query instead of one, hitting a Free Tier `429` rate limit on the second turn (`q040`) triggered a 15-second backoff and re-ran the turn, increasing latency to `28.3 s`.
+3. **Observed Failure Risk in Ambiguous Queries:** If a user asks a question about a public topic that *partially* overlaps with an uploaded paper (e.g., an AI concept mentioned briefly in `rag_survey_paper.pdf`), the LLM may answer from the brief document mention instead of searching the web for a broader definition, or vice versa if the prompt lacks explicit entity context. Clear system-prompt instructions and separate UI source panels make these decisions transparent to the user.

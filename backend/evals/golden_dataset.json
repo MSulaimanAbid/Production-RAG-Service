@@ -268,5 +268,125 @@
     "expected_location": null,
     "reference_answer": null,
     "answerable": false
+  },
+  {
+    "id": "q031",
+    "question": "Which VPN client and disk encryption tools are required for Acme Global remote computing devices?",
+    "question_type": "routing_documents",
+    "expected_route": "documents",
+    "expected_source_doc": "acme_global_remote_work_policy.docx",
+    "expected_location": "Section 5: Cybersecurity, VPN, and Data Classification",
+    "reference_answer": "Devices must use the corporate WireGuard VPN with MFA and full-disk encryption (BitLocker or FileVault) managed via MDM.",
+    "answerable": true
+  },
+  {
+    "id": "q032",
+    "question": "How many paid sick leave days do Acme Global employees get annually and when is medical certification required?",
+    "question_type": "routing_documents",
+    "expected_route": "documents",
+    "expected_source_doc": "acme_global_remote_work_policy.docx",
+    "expected_location": "Section 4: Annual Leave, Sick Leave, and Paid Time Off (PTO)",
+    "reference_answer": "Employees receive 10 paid sick days annually from day one, and medical certification is required for absences exceeding 3 consecutive business days.",
+    "answerable": true
+  },
+  {
+    "id": "q033",
+    "question": "What are the first response and resolution SLAs for a P2 Major incident?",
+    "question_type": "routing_documents",
+    "expected_route": "documents",
+    "expected_source_doc": "cloud_infrastructure_incident_playbook.docx",
+    "expected_location": "1. Incident Classification Framework",
+    "reference_answer": "A P2 Major incident requires a first response under 30 minutes and resolution under 4 hours.",
+    "answerable": true
+  },
+  {
+    "id": "q034",
+    "question": "Which incident response role handles status page updates and stakeholder communications?",
+    "question_type": "routing_documents",
+    "expected_route": "documents",
+    "expected_source_doc": "cloud_infrastructure_incident_playbook.docx",
+    "expected_location": "2. Incident Response Team Roles",
+    "reference_answer": "The Communications Lead is responsible for status page updates and stakeholder communications.",
+    "answerable": true
+  },
+  {
+    "id": "q035",
+    "question": "What is the primary objective of the Artemis II crewed mission?",
+    "question_type": "routing_documents",
+    "expected_route": "documents",
+    "expected_source_doc": "nasa_artemis_mission_overview.docx",
+    "expected_location": "3. Mission Flight Manifest",
+    "reference_answer": "Artemis II is the first crewed lunar flyby test carrying four astronauts on a free-return trajectory.",
+    "answerable": true
+  },
+  {
+    "id": "q036",
+    "question": "Who is the current Chief Executive Officer (CEO) of Microsoft?",
+    "question_type": "routing_web",
+    "expected_route": "web",
+    "expected_source_doc": null,
+    "expected_location": null,
+    "reference_answer": "Satya Nadella is the CEO of Microsoft.",
+    "answerable": true
+  },
+  {
+    "id": "q037",
+    "question": "What is the capital city of Australia?",
+    "question_type": "routing_web",
+    "expected_route": "web",
+    "expected_source_doc": null,
+    "expected_location": null,
+    "reference_answer": "Canberra is the capital city of Australia.",
+    "answerable": true
+  },
+  {
+    "id": "q038",
+    "question": "Which country won the 2022 FIFA World Cup?",
+    "question_type": "routing_web",
+    "expected_route": "web",
+    "expected_source_doc": null,
+    "expected_location": null,
+    "reference_answer": "Argentina won the 2022 FIFA World Cup.",
+    "answerable": true
+  },
+  {
+    "id": "q039",
+    "question": "Who created the FastAPI web framework for Python?",
+    "question_type": "routing_web",
+    "expected_route": "web",
+    "expected_source_doc": null,
+    "expected_location": null,
+    "reference_answer": "FastAPI was created by Sebastian Ramirez (tiangolo).",
+    "answerable": true
+  },
+  {
+    "id": "q040",
+    "question": "What is the chemical symbol and atomic number of Gold?",
+    "question_type": "routing_web",
+    "expected_route": "web",
+    "expected_source_doc": null,
+    "expected_location": null,
+    "reference_answer": "Gold has the chemical symbol Au and atomic number 79.",
+    "answerable": true
+  },
+  {
+    "id": "q041",
+    "question": "What is the exact private Wi-Fi password for Acme Global's third-floor conference room in 2027?",
+    "question_type": "routing_neither",
+    "expected_route": "none",
+    "expected_source_doc": null,
+    "expected_location": null,
+    "reference_answer": null,
+    "answerable": false
+  },
+  {
+    "id": "q042",
+    "question": "What will be the exact winning Powerball lottery numbers on December 31, 2030?",
+    "question_type": "routing_neither",
+    "expected_route": "none",
+    "expected_source_doc": null,
+    "expected_location": null,
+    "reference_answer": null,
+    "answerable": false
   }
 ]

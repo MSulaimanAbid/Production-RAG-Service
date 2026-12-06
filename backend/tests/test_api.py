@@ -109,7 +109,7 @@ async def test_ask_unanswerable_question_returns_refusal(client: AsyncClient):
         assert response.status_code == 200
         data = response.json()
         assert data["answerable"] is False
-        assert "do not contain sufficient information" in data["answer"].lower()
+        assert "contain sufficient information" in data["answer"].lower()
         assert data["citations"] == []
         assert data["chunk_count"] == 0
 

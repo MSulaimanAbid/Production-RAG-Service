@@ -505,8 +505,12 @@ async def ask_question(
         question=request.question,
         answer=answer_data["answer"],
         citations=answer_data["citations"],
+        web_sources=answer_data.get("web_sources", []),
         retrieved_chunks=chunks,
         chunk_count=len(chunks),
         answerable=answer_data["answerable"],
+        used_web_search=answer_data.get("used_web_search", False),
+        source_type=answer_data.get("source_type", "documents"),
+        web_search_latency_ms=answer_data.get("web_search_latency_ms", 0),
         latency_ms=latency_ms,
     )

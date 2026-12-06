@@ -40,6 +40,7 @@ _SECRET_PATTERNS: list[re.Pattern] = [
     re.compile(p, re.IGNORECASE)
     for p in [
         r"AIza[0-9A-Za-z\-_]{35}",   # Google API key
+        r"tvly-[a-zA-Z0-9\-_]{16,}",  # Tavily API key
         r"sk-[a-zA-Z0-9]{32,}",       # OpenAI key
         r"sk-proj-[a-zA-Z0-9\-_]{50,}",
     ]
@@ -158,6 +159,43 @@ def sanitize_output(text: str) -> str:
             text = pattern.sub("[REDACTED]", text)
 
     return text
+
+
+_WEB_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_WEB_INJECTION_EXTRA: list[re.Pattern] = [
+    re.compile(p, re.IGNORECASE)
+    for p in [
+        r"disregard\s+(all\s+)?(previous|prior|above)\s+instructions?",
+        r"new\s+instructions?\s*:",
+        r"override\s+(system|safety|all)\s+(prompt|instructions?|rules?)",
+        r"assistant\s*:\s*",
+        r"human\s*:\s*",
+    ]
+]
+
+
+def sanitize_web_content(text: str, max_chars: int = 800) -> str:
+    """
+    Sanitize untrusted web search text so embedded page instructions cannot hijack the LLM.
+
+    Strips HTML tags, normalizes whitespace, neutralizes prompt-injection directives,
+    and truncates to a bounded length.
+    """
+    if not text:
+        return ""
+
+    cleaned = _WEB_HTML_TAG_RE.sub(" ", text)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+    for pattern in (*_INJECTION_PATTERNS, *_WEB_INJECTION_EXTRA):
+        if pattern.search(cleaned):
+            logger.warning("Potential prompt injection stripped from web result", pattern=pattern.pattern)
+            cleaned = pattern.sub("[UNTRUSTED_TEXT_FILTERED]", cleaned)
+
+    if len(cleaned) > max_chars:
+        cleaned = cleaned[:max_chars].rstrip() + "..."
+
+    return cleaned
 
 
 # ── Document guardrails (Bonus F) ─────────────────────────────────────────────

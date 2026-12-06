@@ -161,3 +161,19 @@ The **Production RAG Service** is an enterprise-grade document intelligence plat
 *   **Separation of Concerns:** Zero business logic in `backend/main.py`; clear layered boundaries across `ingestion/`, `retrieval.py`, `generation.py`, `guardrails.py`, and `config.py`.
 *   **Structured Logging:** JSON-formatted structured logging via `structlog` tracking request IDs, latencies, and error codes without ever logging secrets or API keys.
 *   **Resilience:** Exponential backoff retries via `tenacity` on all external network and LLM calls.
+
+---
+
+## 8. Agentic Web Search (`feature/web-search-agent`)
+
+### Web Search Tool Choice: Tavily + DuckDuckGo Fallback (`backend/web_search.py`)
+*   **Primary Provider (Tavily REST API):** When `TAVILY_API_KEY` is configured in `.env`, `search_web_sync` calls Tavily's search endpoint (`POST https://api.tavily.com/search`) via `httpx`. Tavily is purpose-built for LLM agents, returning clean titles, URLs, and extracted content snippets without ad clutter.
+*   **Zero-Key Fallback (DuckDuckGo HTML Search):** When `TAVILY_API_KEY` is unset, the tool automatically falls back to DuckDuckGo's HTML search endpoint (`https://html.duckduckgo.com/html/`) so live web search works out-of-the-box without requiring paid credentials.
+*   **Untrusted Data Sanitization (`sanitize_web_content`):** Every web title and snippet is stripped of HTML tags, filtered against prompt-injection patterns (`ignore previous instructions`, `system:`, `new instructions:`, etc.), and wrapped with an explicit `UNTRUSTED WEB DATA ONLY` notice before reaching the LLM.
+
+### Why the LLM Decides via Tool Calling Instead of a Fixed Rule
+*   **Why Fixed Thresholds / Keywords Fail:** In our routing benchmark (`q031`–`q042`), off-topic web questions frequently scored **above** the `0.35` retrieval threshold (e.g., *"Who created the FastAPI web framework for Python?"* scored `0.6212` against the corpus, and *"What is the exact private Wi-Fi password for Acme Global..."* scored `0.6447`). A fixed `if top_score < threshold` rule would have **failed** to search for FastAPI, or wasted a web search on an unanswerable private secret.
+*   **Agentic Tool Calling (`google-genai` `FunctionDeclaration`):** We pass all retrieved chunks (even if empty) *plus* the `web_search(query)` tool declaration to Gemini. The LLM reads the actual chunk text and decides:
+    1. **Documents can answer** → Answer strictly from chunks with `[Source: ...]` citations (no web search).
+    2. **Documents cannot answer** → Invoke `web_search(query)`, label the answer `"Based on web search results:"`, and return `web_sources` URLs separately from document `citations`.
+    3. **Neither can answer** → Refuse cleanly without inventing facts or sources.
